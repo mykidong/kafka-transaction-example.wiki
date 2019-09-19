@@ -223,5 +223,8 @@ To achieve exactly once processing in consumer, the consumer would be run like t
         }
 ```
 
+There are two types of transactional consumers in this example.
+* The consumer is assigned to the specific partition with the unique group id: 
+* The consumer can be assigned to the multiple partitions: 
 
 
