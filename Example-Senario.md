@@ -1,5 +1,6 @@
 # Transactional Kafka Producer
 Transactional Kafka Producer sends Avro messages to Kafka, thus, avro schema has to be registered into Avro Schema Registry before.
+
 The transactional properties of producer configuration look like this:
 ```
         // transaction properties.
@@ -112,5 +113,115 @@ Now, sending messages with transactional kafka producer would look like this:
 ```
 
 Please, see the complete code for this transactional kafka producer: 
+
+
+# Transactional Consumer
+The transactional Consumer consumes avro messages from the topic.
+
+The consumed messages will be processed, and the processed result will be saved to DB, where the offset with the consumer group id, topic and partition will be also saved to the same DB, and finally db transaction will be committed.
+
+When the consumer is restarted, the consume will look up the offset from DB first, and the consume will seek to this offset from the assigned partition of the topic.
+
+Let's see transactional properties of the consumer configuration:
+```
+        // transaction properties.
+        props.put(ConsumerConfig.ISOLATION_LEVEL_CONFIG, "read_committed");
+        props.put(ConsumerConfig.ENABLE_AUTO_COMMIT_CONFIG, "false");
+        props.put(ConsumerConfig.AUTO_OFFSET_RESET_CONFIG, "earliest");
+```
+
+To control consumer on consumer rebalancing, `TransactionalConsumerRebalanceListener` is used:
+```
+public class TransactionalConsumerRebalanceListener<K, V> implements ConsumerRebalanceListener {
+
+    private static Logger log = LoggerFactory.getLogger(TransactionalConsumerRebalanceListener.class);
+
+    private AbstractConsumerHandler<K, V> consumeHandler;
+
+    public TransactionalConsumerRebalanceListener(AbstractConsumerHandler<K, V> consumeHandler)
+    {
+        this.consumeHandler = consumeHandler;
+    }
+
+    @Override
+    public void onPartitionsRevoked(Collection<TopicPartition> collection) {
+        // commit db transaction for saving records and offsets to db.
+        this.consumeHandler.commitDBTransaction();
+    }
+
+    @Override
+    public void onPartitionsAssigned(Collection<TopicPartition> topicPartitions) {
+        for(TopicPartition topicPartition : topicPartitions)
+        {
+            // get offset from db and let consumer seek to this offset.
+            String groupId = this.consumeHandler.groupId;
+            long offset = this.consumeHandler.getOffsetFromDB(groupId, topicPartition);
+            this.consumeHandler.getConsumer().seek(topicPartition, offset);
+
+            log.info("in rebalance listener, consumer seek to the offset [{}] with groupId [{}], topic [{}] and parition [{}]", Arrays.asList(offset, groupId, topicPartition.topic(), topicPartition.partition()).toArray());
+        }
+    }
+}
+```
+
+To achieve exactly once processing in consumer, the consumer would be run like this:
+```
+         try {
+            // consumer subscribe with consumer rebalance listener.
+            consumer.subscribe(Arrays.asList(topic), new TransactionalConsumerRebalanceListener(this));
+            consumer.poll(0);
+
+            // When the consumer first starts, after we subscribed to topics, we call poll()
+            // once to make sure we join a consumer group and get assigned partitions and
+            // then we immediately seek() to the correct offset in the partitions we are assigned
+            // to. Keep in mind that seek() only updates the position we are consuming from,
+            // so the next poll() will fetch the right messages.
+            for (TopicPartition topicPartition : this.consumer.assignment()) {
+                long offset = getOffsetFromDB(groupId, topicPartition);
+                consumer.seek(topicPartition, offset);
+                log.info("consumer seek to the offset [{}] with groupId [{}], topic [{}] and parition [{}]", Arrays.asList(offset, groupId, topicPartition.topic(), topicPartition.partition()).toArray());
+            }
+
+
+            while (true) {
+                // if wakeupCalled flag set to true, throw WakeupException to exit, before that flushing message by producer
+                // and offsets committed by consumer will occur.
+                if (this.wakeupCalled) {
+                    throw new WakeupException();
+                }
+
+                ConsumerRecords<String, Events> records = consumer.poll(100);
+                if(!records.isEmpty()) {
+                    for (ConsumerRecord<String, Events> record : records) {
+                        String key = record.key();
+                        GenericRecord genericRecord = record.value();
+                        Events events = convertGenericToSpecificRecord(genericRecord);
+
+                        log.info("key: [" + key + "], events: [" + events.toString() + "], topic: [" + record.topic() + "], partition: [" + record.partition() + "], offset: [" + record.offset() + "]");
+
+                        // process events.
+                        processEvents(events);
+
+                        // an action involved in this db transaction.
+
+                        // NOTE: if consumers run with difference group id, avoid saving duplicated events to db.
+                        saveEventsToDB(events);
+
+                        // another action involved in this db transaction.
+                        saveOffsetsToDB(groupId, record.topic(), record.partition(), record.offset());
+                    }
+
+                    commitDBTransaction();
+                }
+            }
+
+        } catch (WakeupException e) {
+
+        } finally {
+            commitDBTransaction();
+            this.consumer.close();
+        }
+```
+
 
 
