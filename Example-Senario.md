@@ -112,7 +112,7 @@ Now, sending messages with transactional kafka producer would look like this:
         producer.close();
 ```
 
-Please, see the complete code for this transactional kafka producer: 
+Please, see the complete code for this transactional kafka producer: https://github.com/mykidong/kafka-transaction-example/blob/master/src/test/java/mykidong/kafka/TransactionalProducer.java
 
 
 # Transactional Consumer
@@ -224,7 +224,7 @@ To achieve exactly once processing in consumer, the consumer would be run like t
 ```
 
 There are two types of transactional consumers in this example.
-* The consumer is assigned to the specific partition with the unique group id: 
-* The consumer can be assigned to the multiple partitions: 
+* The consumer is assigned to the specific partition with the unique group id: https://github.com/mykidong/kafka-transaction-example/blob/master/src/main/java/mykidong/kafka/TransactionalAssignedConsumerMain.java
+* The consumer can be assigned to the multiple partitions: https://github.com/mykidong/kafka-transaction-example/blob/master/src/main/java/mykidong/kafka/TransactionalConsumerMain.java
 
 
