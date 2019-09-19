@@ -1,3 +1,14 @@
+To achieve transactional processing in kafka, you have to consider producer-side transaction and consumer-side transaction.
+
+In producer-side transaction, the proper transactional configuration properties have to be set to the producer, and the producer has to use kafka transaction API.
+
+But the problem is consumer-side transaction. 
+It is very hard to achieve exactly-once processing in consumer.
+If you have to save processed results to external DB, the partition offsets also have to be saved to the same external DB. After that, these db transactions have to be committed at once.
+
+In this example, I have used Kafka Client API.
+Well, using Kafka Streams, you might achieve such exactly-once processing, but I have no idea howto.
+
 # Transactional Kafka Producer
 Transactional Kafka Producer sends Avro messages to Kafka, thus, avro schema has to be registered into Avro Schema Registry before.
 
