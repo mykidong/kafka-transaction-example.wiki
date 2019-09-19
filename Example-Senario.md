@@ -126,7 +126,7 @@ Now, sending messages with transactional kafka producer would look like this:
 Please, see the complete code for this transactional kafka producer: https://github.com/mykidong/kafka-transaction-example/blob/master/src/test/java/mykidong/kafka/TransactionalProducer.java
 
 
-# Transactional Consumer
+# Transactional Kafka Consumer
 The transactional Consumer consumes avro messages from the topic.
 
 The consumed messages will be processed, and the processed result will be saved to DB, where the offset with the consumer group id, topic and partition will be also saved to the same DB, and finally db transaction will be committed.
