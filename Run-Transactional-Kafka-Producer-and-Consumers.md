@@ -128,7 +128,7 @@ mvn -e -Dtest=TransactionalAssignedConsumerTest -Dbrokers=amaster.example.com:90
 # run transactional assigned consumer for partition '1' with group id 'group-part1'
 mvn -e -Dtest=TransactionalAssignedConsumerTest -Dbrokers=amaster.example.com:9092 -Dtopic=test-events -Dpartition=1 -Dregistry=http://amaster.example.com:8081 -DgroupId=group-part1 test;
 
-# # run transactional assigned consumer for partition '2' with group id 'group-part2'
+# run transactional assigned consumer for partition '2' with group id 'group-part2'
 mvn -e -Dtest=TransactionalAssignedConsumerTest -Dbrokers=amaster.example.com:9092 -Dtopic=test-events -Dpartition=2 -Dregistry=http://amaster.example.com:8081 -DgroupId=group-part2 test;
 ```
 
