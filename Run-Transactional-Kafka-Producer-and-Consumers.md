@@ -132,7 +132,7 @@ mvn -e -Dtest=TransactionalAssignedConsumerTest -Dbrokers=amaster.example.com:90
 mvn -e -Dtest=TransactionalAssignedConsumerTest -Dbrokers=amaster.example.com:9092 -Dtopic=test-events -Dpartition=2 -Dregistry=http://amaster.example.com:8081 -DgroupId=group-part2 test;
 ```
 
-Run the consume with multiple partitions:
+Run the consumer with multiple partitions:
 ```
 # run transactional consumer.
 mvn -e -Dtest=TransactionalConsumerTest -Dbrokers=amaster.example.com:9092 -Dtopic=test-events -Dregistry=http://amaster.example.com:8081 -DgroupId=group-test test;
