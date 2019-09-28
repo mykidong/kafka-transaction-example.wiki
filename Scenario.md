@@ -205,8 +205,7 @@ To achieve exactly once processing in consumer, the consumer would be run like t
                 if(!records.isEmpty()) {
                     for (ConsumerRecord<String, Events> record : records) {
                         String key = record.key();
-                        GenericRecord genericRecord = record.value();
-                        Events events = convertGenericToSpecificRecord(genericRecord);
+                        Events events = record.value();
 
                         log.info("key: [" + key + "], events: [" + events.toString() + "], topic: [" + record.topic() + "], partition: [" + record.partition() + "], offset: [" + record.offset() + "]");
 
